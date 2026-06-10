@@ -1,0 +1,10 @@
+{
+  "id": "INC-eval-002",
+  "alert": {
+    "source": "alertmanager",
+    "labels": {"service": "payments-api", "severity": "warning"},
+    "annotations": {"summary": "payments-api p95 latency above 1s for 5m"}
+  },
+  "gold_root_cause_keywords": ["pool", "connection", "starvation", "database", "db"],
+  "gold_timeline_keywords": ["latency", "spike", "pool"]
+}

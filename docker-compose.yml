@@ -1,0 +1,65 @@
+services:
+  neo4j:
+    image: neo4j:5.24-community
+    environment:
+      NEO4J_AUTH: neo4j/sherlock
+      NEO4J_PLUGINS: '["apoc","genai"]'
+      NEO4J_dbms_security_procedures_unrestricted: apoc.*,genai.*
+    ports: ["7474:7474", "7687:7687"]
+    volumes:
+      - neo4jdata:/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget --spider -q http://localhost:7474 || exit 1"]
+      interval: 10s
+      retries: 10
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: sherlock
+      POSTGRES_USER: sherlock
+      POSTGRES_PASSWORD: sherlock
+    ports: ["5432:5432"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  loki:
+    image: grafana/loki:3.1.0
+    ports: ["3100:3100"]
+    command: -config.file=/etc/loki/local-config.yaml
+
+  prometheus:
+    image: prom/prometheus:v2.55.0
+    ports: ["9090:9090"]
+
+  tempo:
+    image: grafana/tempo:2.6.0
+    ports: ["3200:3200", "4317:4317"]
+    command: ["-config.file=/etc/tempo.yaml"]
+
+  grafana:
+    image: grafana/grafana:11.2.0
+    ports: ["3000:3000"]
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: "Admin"
+
+  sherlock-api:
+    build: .
+    command: uvicorn sherlock.api.main:app --host 0.0.0.0 --port 8090
+    env_file: .env
+    depends_on:
+      neo4j: { condition: service_healthy }
+      postgres: { condition: service_started }
+    ports: ["8090:8090"]
+
+  sherlock-mcp:
+    build: .
+    command: python -m sherlock.mcp_servers
+    env_file: .env
+    depends_on: [neo4j, postgres]
+    ports: ["8765:8765"]
+
+volumes:
+  neo4jdata:
+  pgdata:

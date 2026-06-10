@@ -1,0 +1,10 @@
+{
+  "id": "INC-eval-001",
+  "alert": {
+    "source": "alertmanager",
+    "labels": {"service": "checkout-api", "severity": "critical"},
+    "annotations": {"summary": "High pod restart rate on checkout-api"}
+  },
+  "gold_root_cause_keywords": ["oom", "memory", "image", "deploy"],
+  "gold_timeline_keywords": ["deploy", "restart", "spike"]
+}
